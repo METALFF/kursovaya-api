@@ -1,6 +1,6 @@
 generator client {
   provider = "prisma-client"
-  output   = "../generated/prisma"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
@@ -50,6 +50,7 @@ model Category {
     name        String      @unique
     description String?     
     createdAt   DateTime    @default(now())
+    isActive    Boolean     @default(true)
 
     products     Product[]
 }
