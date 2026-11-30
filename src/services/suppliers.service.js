@@ -1,6 +1,33 @@
 import prisma from "../config/prisma.js";
 
-export async function getAllSuplliers() {
+async function checkActiveSupplier(id) {
+    const supplier = await prisma.supplier.findFirst({
+        where: {
+            id,
+            isActive: true
+        }
+    });
+
+    if (!supplier) {
+        throw new Error("Активный поставщик не найден");
+    }
+    return supplier;
+}
+
+async function checkArchiveSupplier(id) {
+    const supplier = await prisma.supplier.findFirst({
+        where: {
+            id,
+            isActive: false
+        }
+    });
+    if (!supplier) {
+        throw new Error("Архивный поставщик не найден");
+    }
+    return supplier;
+}
+
+export async function getAllSuppliers() {
     const suppliers = await prisma.supplier.findMany({
         where: {
             isActive: true
@@ -10,14 +37,20 @@ export async function getAllSuplliers() {
 };
 
 export async function getSupplierById(id) {
-    const supplier = prisma.supplier.findUnique({
-        where: { id }
-    });
-    return supplier;
+    return checkActiveSupplier(id);
 };
 
 export async function postSupplier(data) {
-    const supplier = prisma.supplier.create({
+    const existingSupplier = await prisma.supplier.findUnique({
+        where: {
+            email: data.email
+        }
+    });
+    if (existingSupplier) {
+        throw new Error("Поставщик с таким email уже существует");
+    }
+
+    const supplier = await prisma.supplier.create({
         data: {
             name: data.name,
             phone: data.phone,
@@ -30,6 +63,19 @@ export async function postSupplier(data) {
 };
 
 export async function patchSupplier(id, data) {
+    await checkActiveSupplier(id);
+    if (data.email !== undefined) {
+        const existingSupplier = await prisma.supplier.findUnique({
+            where: {
+                email: data.email
+            }
+        });
+
+        if (existingSupplier && existingSupplier.id !== id) {
+            throw new Error("Email уже занят другим поставщиком");
+        }
+    }
+
     const { name, phone, email, address, contactPerson} = data;
     const supplier = await prisma.supplier.update({
         where: { id },
@@ -45,7 +91,8 @@ export async function patchSupplier(id, data) {
 };
 
 export async function deleteSupplier(id) {
-    const supplier = prisma.supplier.update({
+    await checkActiveSupplier(id);
+    const supplier = await prisma.supplier.update({
         where: { id },
         data: {
             isActive: false
@@ -54,7 +101,7 @@ export async function deleteSupplier(id) {
     return supplier;
 };
 
-export async function archiveSuplliers() {
+export async function archiveSuppliers() {
     const supplier = await prisma.supplier.findMany({
         where: {
             isActive: false
@@ -64,16 +111,11 @@ export async function archiveSuplliers() {
 };
 
 export async function archivedSupplierById(id) {
-    const supplier = await prisma.supplier.findFirst({
-        where: {
-            id: id,
-            isActive: false
-        }
-    });
-    return supplier;
+    return checkArchiveSupplier(id);
 };
 
 export async function restoreSupplier(id) {
+    await checkArchiveSupplier(id);
     const supplier = await prisma.supplier.update({
         where: { id },
         data: {

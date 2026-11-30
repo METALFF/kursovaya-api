@@ -3,7 +3,8 @@ import {
     getSupplyById,
     postSupply,
     postProductsInSupply,
-    confirmSupply
+    confirmSupply,
+    cancelSupply
 
 } from "../services/supplies.services.js";
 
@@ -28,10 +29,7 @@ export async function getSupplyByIdController(req, res, next) {
 
 export async function postSupplyController(req, res, next) {
     try{ 
-        const supply = await postSupply({
-            ...req.body,
-            userId: req.user.id
-        });
+        const supply = await postSupply(req.body, req.user.id);
         res.status(201).json(supply);
     } catch(error) {
         next(error);
@@ -53,6 +51,15 @@ export async function postProductInSupplyController(req, res, next) {
 export async function confirmSupplyController(req, res, next) {
     try {
         const supply = await confirmSupply(Number(req.params.id));
+        res.status(200).json(supply);
+    } catch(error) {
+        next(error);
+    }
+}
+
+export async function cancelSupplyController(req, res, next) {
+    try {
+        const supply = await cancelSupply(Number(req.params.id));
         res.status(200).json(supply);
     } catch(error) {
         next(error);

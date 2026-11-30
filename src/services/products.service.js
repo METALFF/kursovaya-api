@@ -1,5 +1,31 @@
 import prisma from "../config/prisma.js";
 
+async function checkCategory(categoryId) {
+    const category = await prisma.category.findUnique({
+        where: { id: categoryId }
+    });
+
+    if (!category) {
+        throw new Error("Категория не найдена");
+    }
+}
+
+async function checkActiveProduct(id) {
+    const product = await prisma.product.findFirst({
+        where: {
+            id,
+            isActive: true
+        }
+    });
+
+    if (!product) {
+        throw new Error("Активный товар не найден");
+    }
+    return product;
+}
+
+
+
 export async function getAllProducts() {
     const products = await prisma.product.findMany({
         where: {
@@ -10,14 +36,18 @@ export async function getAllProducts() {
 };
 
 export async function getProductById(id) {
-    const product = await prisma.product.findUnique({
-        where: { id }
-    })
-    return product;
+    return prisma.product.findFirst({
+        where: { 
+            id,
+            isActive: true
+         }
+    });
 };
 
 export async function postProduct(data) {
-    const product = await prisma.product.create({
+    await checkCategory(data.categoryId);
+
+    return await prisma.product.create({
         data: {
             name: data.name,
             sku: data.sku,
@@ -26,12 +56,17 @@ export async function postProduct(data) {
             categoryId: data.categoryId
         }
     });
-    return product;
 };
 
 export async function patchProduct(id, data) {
+    await checkActiveProduct(id);
+    if (data.categoryId !== undefined) {
+        await checkCategory(data.categoryId);
+    }
+
+
     const { name, sku, price, description, categoryId} = data;
-    const product = await prisma.product.update({
+    return await prisma.product.update({
         where: { id },
         data: {
             name,
@@ -41,44 +76,50 @@ export async function patchProduct(id, data) {
             categoryId
         }
     });
-    return product;
 };
 
 export async function deleteProduct(id) {
-    const product = await prisma.product.update({
+    await checkActiveProduct(id);
+   return prisma.product.update({
         where: { id },
         data: {
             isActive: false
         }
     });
-    return product;
 };
 
 export async function archiveProducts() {
-    const product = await prisma.product.findMany({
+    return prisma.product.findMany({
         where: {
             isActive: false
         }
     });
-    return product;
 };
 
 export async function archivedProductsById(id) {
-    const product = await prisma.product.findFirst({
+    return prisma.product.findFirst({
         where: {
             id: id,
             isActive: false
         }
     });
-    return product;
 };
 
 export async function restoreProduct(id) {
-    const product = await prisma.product.update({
+    const product = await prisma.product.findFirst({
+        where: { 
+            id,
+            isActive: false
+         }
+    });
+    if (!product) {
+        throw new Error("Архивный товар не найден");
+    }
+
+    return prisma.product.update({
         where: { id },
         data: {
             isActive: true
         }
     });
-    return product;
 };

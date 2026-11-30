@@ -76,10 +76,10 @@ model Product {
 model Supplier {
     id            Int         @id @default(autoincrement())
     name          String      
-    phone         String?
-    email         String?     @unique
-    address       String?
-    contactPerson String?
+    phone         String
+    email         String      @unique
+    address       String
+    contactPerson String
     isActive      Boolean     @default(true)
     createdAt     DateTime    @default(now())
 

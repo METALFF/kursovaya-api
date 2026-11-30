@@ -1,5 +1,19 @@
 import prisma from "../config/prisma.js";
 
+async function checkActiveCategory(id) {
+    const category = await prisma.category.findFirst({
+        where: {
+            id,
+            isActive: true
+        }
+    });
+
+    if (!category) {
+        throw new Error("Активная категория не найдена");
+    }
+    return category;
+}
+
 export async function getAllCategories() {
     const category = await prisma.category.findMany({
         where: {
@@ -28,6 +42,7 @@ export async function postCategory(data) {
 
 export async function patchCategory(id, data) {
     const { name, description } = data
+    await checkActiveCategory(id);
     const category = await prisma.category.update({
         where: { id },
         data: {
@@ -39,6 +54,7 @@ export async function patchCategory(id, data) {
 };
 
 export async function deleteCategory(id) {
+    await checkActiveCategory(id);
     const category = await prisma.category.update({
         where: { id },
         data: {
@@ -58,7 +74,7 @@ export async function archivedCategory() {
 };
 
 export async function archivedCategoryById(id) {
-    const category = await prisma.category.findUnique({
+    const category = await prisma.category.findFirst({
         where: { 
             id: id,
             isActive: false
@@ -68,11 +84,20 @@ export async function archivedCategoryById(id) {
 };
 
 export async function restoreCategory(id) {
-    const category = await prisma.category.update({
+    const category = await prisma.category.findFirst({
+        where: { 
+            id,
+            isActive: false
+        }
+    });
+    if (!category) {
+        throw new Error("Архивная категория не найдена");
+    }
+
+    return await prisma.category.update({
         where: { id },
         data: {
             isActive: true
         }
     });
-    return category;
 };

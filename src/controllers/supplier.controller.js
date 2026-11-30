@@ -1,17 +1,17 @@
 import { 
-    getAllSuplliers,
+    getAllSuppliers,
     getSupplierById,
     postSupplier,
     patchSupplier,
     deleteSupplier,
-    archiveSuplliers,
+    archiveSuppliers,
     archivedSupplierById,
     restoreSupplier
 } from "../services/suppliers.service";
 
-export async function getAllSuplliersController(req, res, next) {
+export async function getAllSuppliersController(req, res, next) {
     try {
-        const supplier = await getAllSuplliers();
+        const supplier = await getAllSuppliers();
         res.status(200).json(supplier);
     } catch(error) {
         next(error);
@@ -57,9 +57,9 @@ export async function deleteSupplierController(req, res, next) {
     }
 }
 
-export async function getArchiveSuplliersController(req, res, next) {
+export async function getArchiveSuppliersController(req, res, next) {
     try {
-        const supplier = await archiveSuplliers();
+        const supplier = await archiveSuppliers();
         res.status(200).json(supplier);
     } catch(error) {
         next(error);

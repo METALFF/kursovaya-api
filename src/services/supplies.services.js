@@ -1,13 +1,12 @@
 import prisma from "../config/prisma.js";
 
 export async function getSupply() {
-    const supply = await prisma.supply.findMany({
+    return await prisma.supply.findMany({
         include: {
             supplier: true
         }
     });
-    return supply;
-};
+}
 
 export async function getSupplyById(id) {
     const supply = await prisma.supply.findUnique({
@@ -16,32 +15,60 @@ export async function getSupplyById(id) {
             supplyItem: true
         }
     });
-    return supply;
-};
 
-export async function postSupply(data) {
-    const supply = await prisma.supply.create({
+    if (!supply) {
+        throw new Error("Поставка не найдена");
+    }
+
+    return supply;
+}
+
+export async function postSupply(data, userId) {
+    const supplier = await prisma.supplier.findFirst({
+        where: {
+            id: Number(data.supplierId),
+            isActive: true
+        }
+    });
+
+    if (!supplier) {
+        throw new Error("Активный поставщик не найден");
+    }
+    const existingSupply = await prisma.supply.findUnique({
+        where: {
+            documentNumber: data.documentNumber
+        }
+    });
+    if (existingSupply) {
+        throw new Error("Поставка с таким номером документа уже существует");
+    }
+
+    return await prisma.supply.create({
         data: {
             documentNumber: data.documentNumber,
             note: data.note,
             supplier: {
                 connect: {
-                    id: data.supplierId
+                    id: supplier.id
                 }
             },
             user: {
                 connect: {
-                    id: data.userId
+                    id: Number(userId)
                 }
             }
         }
     });
-    return supply;
-};
+}
 
 export async function postProductsInSupply(data, supplyId) {
+    const supplyIdNumber = Number(supplyId);
+    const productIdNumber = Number(data.productId);
+
     const supply = await prisma.supply.findUnique({
-        where: { id: Number(supplyId) }
+        where: {
+            id: supplyIdNumber
+        }
     });
 
     if (!supply) {
@@ -51,25 +78,41 @@ export async function postProductsInSupply(data, supplyId) {
         throw new Error("Нельзя изменить проведенную или отмененную поставку");
     }
 
-    const supplyItem = await prisma.supplyItem.create({
+    const product = await prisma.product.findFirst({
+        where: {
+            id: productIdNumber,
+            isActive: true
+        }
+    });
+
+    if (!product) {
+        throw new Error("Активный товар не найден");
+    }
+
+    return await prisma.supplyItem.create({
         data: {
             quantity: data.quantity,
+            purchasePrice: data.purchasePrice,
             supply: {
-                connect: { id: supplyId}
+                connect: {
+                    id: supplyIdNumber
+                }
             },
             product: {
-                connect: { id: data.productId}
-            },
-            purchasePrice: data.purchasePrice
-       }
+                connect: {
+                    id: productIdNumber
+                }
+            }
+        }
     });
-    return supplyItem;
-};
+}
 
 export async function confirmSupply(id) {
-    return await prisma.$transaction(async (tx)=> {
+    return await prisma.$transaction(async (tx) => {
         const supply = await tx.supply.findUnique({
-            where: {id: Number(id)},
+            where: {
+                id: Number(id)
+            },
             include: {
                 supplyItem: true
             }
@@ -81,10 +124,15 @@ export async function confirmSupply(id) {
         if (supply.status !== "DRAFT") {
             throw new Error("Поставка уже проведена или отменена");
         }
+        if (supply.supplyItem.length === 0) {
+            throw new Error("Нельзя провести пустую поставку");
+        }
 
         for (const item of supply.supplyItem) {
             await tx.product.update({
-                where: {id: item.productId},
+                where: {
+                    id: item.productId
+                },
                 data: {
                     quantity: {
                         increment: item.quantity
@@ -95,13 +143,19 @@ export async function confirmSupply(id) {
             await tx.stockMovement.create({
                 data: {
                     product: {
-                        connect: { id: item.productId }
+                        connect: {
+                            id: item.productId
+                        }
                     },
                     user: {
-                        connect: { id: supply.userId}
+                        connect: {
+                            id: supply.userId
+                        }
                     },
                     supplyItem: {
-                        connect: { id: item.id }
+                        connect: {
+                            id: item.id
+                        }
                     },
                     movementType: "INCOME",
                     direction: "INCREASE",
@@ -110,8 +164,11 @@ export async function confirmSupply(id) {
                 }
             });
         }
-        const updatedSupply = await tx.supply.update({
-            where: { id: supply.id},
+
+        return await tx.supply.update({
+            where: {
+                id: supply.id
+            },
             data: {
                 status: "POSTED"
             },
@@ -119,6 +176,29 @@ export async function confirmSupply(id) {
                 supplyItem: true
             }
         });
-        return updatedSupply;
-    })
+    });
+}
+
+export async function cancelSupply(id) {
+    const supply = await prisma.supply.findUnique({
+        where: {
+            id: Number(id)
+        }
+    });
+
+    if (!supply) {
+        throw new Error("Поставка не найдена");
+    }
+    if (supply.status !== "DRAFT") {
+        throw new Error("Можно отменить только черновик");
+    }
+
+    return await prisma.supply.update({
+        where: {
+            id: supply.id
+        },
+        data: {
+            status: "CANCELLED"
+        }
+    });
 }
