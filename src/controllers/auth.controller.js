@@ -1,7 +1,7 @@
-import { log } from "node:console";
 import {
     registerUser,
-    loginUser 
+    loginUser,
+    meUsers
 } from "../services/auth.services.js";
 
 export async function registerUserController(req, res, next) {
@@ -27,6 +27,16 @@ export async function loginUserController(req, res, next) {
         });
         res.status(201).json(login);
     } catch(error) {
+        next(error);
+    }
+}
+
+export async function meUsersController(req, res, next) {
+    try {
+        const id = Number(req.user.id);
+        const user = await meUsers(id);
+        res.status(200).json(user);
+    } catch (error) {
         next(error);
     }
 }

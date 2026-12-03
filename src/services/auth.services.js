@@ -70,3 +70,22 @@ export async function loginUser({ email, password }) {
         }
     };
 }
+
+export async function meUsers(userId) {
+    const users = await prisma.user.findUnique({
+        where: {
+            id: Number(userId)
+        },
+        select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true
+        }
+    });
+    if (!users) {
+        throw new Error("Пользователь не найден");
+    }
+
+    return users;
+}
