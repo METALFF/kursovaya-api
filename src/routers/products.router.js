@@ -22,6 +22,6 @@ router.get("/:id", getProductByIdController);
 router.post("/", authMiddleware, roleMiddleware("ADMIN"), productValidateMiddleware, postProductController);
 router.patch("/:id", authMiddleware, roleMiddleware("ADMIN"), productValidateMiddleware, patchProductController);
 router.patch("/restore/:id", authMiddleware, roleMiddleware("ADMIN"), restoreProductController);
-router.delete("/:id", authMiddleware, roleMiddleware("ADMIN"), productValidateMiddleware, deleteProductController);
+router.patch("/:id/archive", authMiddleware, roleMiddleware("ADMIN"), deleteProductController);
 
 export default router

@@ -107,7 +107,7 @@ export async function renderProducts(root) {
     try {
       const [productData, categoryData] =
         await Promise.all([
-          api.get("/products"),
+          api.get(archived ? "/products/archive" : "/products"),
           api.get("/categories"),
         ]);
 
@@ -129,7 +129,7 @@ export async function renderProducts(root) {
         ${options}
       `;
 
-      stats();
+      stats();  
       draw();
     } catch (error) {
       $("#productRows", root).innerHTML = `
@@ -518,14 +518,14 @@ export async function renderProducts(root) {
 
   $("#productSort", root).onchange = draw;
 
-  $("#toggleArchive", root).onclick = () => {
+  $("#toggleArchive", root).onclick = async () => {
     archived = !archived;
     page = 1;
 
     $("#toggleArchive", root).textContent =
       archived ? "Активные" : "Архив";
 
-    draw();
+    await load();
   };
 
   $("#productPrev", root).onclick = () => {
@@ -567,13 +567,11 @@ export async function renderProducts(root) {
       if (!product) return;
 
       try {
-        const action = product.isActive
-          ? "archive"
-          : "restore";
+        const path = product.isActive
+          ? `/products/${product.id}/archive`
+          : `/products/restore/${product.id}`;
 
-        await api.patch(
-          `/products/${product.id}/${action}`
-        );
+        await api.patch(path);
 
         toast(
           product.isActive
