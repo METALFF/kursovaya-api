@@ -1,6 +1,5 @@
 import { Router } from "express";
 import { 
-    registerUserController,
     loginUserController,
     meUsersController
 
@@ -8,7 +7,6 @@ import {
 import { authMiddleware } from "../middleware/auth.middleware.js"
 
 const router = Router();
-router.post("/register", registerUserController);
 router.post("/login", loginUserController);
 router.get("/me", authMiddleware, meUsersController)
 

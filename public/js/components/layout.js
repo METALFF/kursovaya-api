@@ -5,7 +5,6 @@ const nav = [
   {
     label: "ОБЗОР",
     items: [
-      ["dashboard", "▦", "Dashboard"],
       ["analytics", "⌁", "Аналитика"],
     ],
   },

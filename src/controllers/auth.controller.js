@@ -1,22 +1,7 @@
 import {
-    registerUser,
     loginUser,
     meUsers
 } from "../services/auth.services.js";
-
-export async function registerUserController(req, res, next) {
-    try {
-        const { name, email, password} = req.body
-        const register = await registerUser({
-            name,
-            email,
-            password
-        });
-        res.status(201).json(register);
-    } catch(error) {
-        next(error);
-    }
-}
 
 export async function loginUserController(req, res, next) {
     try {

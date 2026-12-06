@@ -93,14 +93,23 @@ export async function renderResource(root, key) {
     root.innerHTML = emptyState("Раздел не найден");
     return;
   }
-
+  let isArchived = false;
   root.innerHTML = `
     <div class="page-heading">
       <div>
         <h1>${spec.title}</h1>
         <p>${spec.subtitle}</p>
       </div>
-
+      ${
+        key === "users"
+          ? `
+            <div class="page-toolbar">
+              <button class="btn" id="showActive">Активные</button>
+              <button class="btn" id="showArchive">Архив</button>
+            </div>
+          `
+          : ""
+      }
       ${
         spec.fields.length
           ? '<button class="btn primary" id="resourceAdd">＋ Добавить</button>'
@@ -148,7 +157,8 @@ export async function renderResource(root, key) {
 
   async function load() {
     try {
-      const response = await api.get(spec.endpoint);
+      const endpoint = key === "users" && isArchived ? "/users/archive" : spec.endpoint;
+      const response = await api.get(endpoint);
 
       data = unwrap(response, spec.key);
 
@@ -231,13 +241,43 @@ export async function renderResource(root, key) {
         const actions = spec.fields.length
           ? `
             <td>
-              <button
-                class="icon-btn"
-                data-edit="${item.id}"
-                title="Редактировать"
-              >
-                ✎
-              </button>
+              ${
+                key === "users"
+                  ? isArchived
+                    ? `
+                      <button
+                        class="btn"
+                        data-restore="${item.id}"
+                      >
+                        Восстановить
+                      </button>
+                    `
+                    : `
+                      <button
+                        class="icon-btn"
+                        data-edit="${item.id}"
+                        title="Редактировать"
+                      >
+                        ✎
+                      </button>
+
+                      <button
+                        class="btn"
+                        data-archive="${item.id}"
+                      >
+                        В архив
+                      </button>
+                    `
+                  : `
+                    <button
+                      class="icon-btn"
+                      data-edit="${item.id}"
+                      title="Редактировать"
+                    >
+                      ✎
+                    </button>
+                  `
+              }
             </td>
           `
           : "";
@@ -276,7 +316,7 @@ export async function renderResource(root, key) {
 
                   <select name="${name}" ${attrs || ""}>
                     <option value="ADMIN">ADMIN</option>
-                    <option value="EMPLOYEE">EMPLOYEE</option>
+                    <option value="USER">USER</option>
                   </select>
                 </label>
               `;
@@ -331,7 +371,7 @@ export async function renderResource(root, key) {
           }
 
           toast("Сохранено");
-
+          
           await load();
         } catch (error) {
           toast(error.message, "error");
@@ -358,19 +398,59 @@ export async function renderResource(root, key) {
 
   $("#resourceSearch", root).oninput = draw;
 
-  $("#resourceRows", root).onclick = (event) => {
-    const button = event.target.closest("[data-edit]");
+  $("#resourceRows", root).onclick = async (event) => {
+      const editButton = event.target.closest("[data-edit]");
+      const archiveButton = event.target.closest("[data-archive]");
+      const restoreButton = event.target.closest("[data-restore]");
 
-    if (!button) return;
+      if (editButton) {
+          const item = data.find(
+              (record) => Number(record.id) === Number(editButton.dataset.edit)
+          );
 
-    const item = data.find(
-      (record) => Number(record.id) === Number(button.dataset.edit)
-    );
+          if (item) open(item);
+          return;
+      }
 
-    if (item) {
-      open(item);
+      if (archiveButton) {
+          try {
+              await api.patch(
+                  `/users/${archiveButton.dataset.archive}/archive`
+              );
+
+              toast("Пользователь перемещён в архив");
+              await load();
+          } catch (error) {
+              toast(error.message, "error");
+          }
+
+          return;
+      }
+
+      if (restoreButton) {
+          try {
+              await api.patch(
+                  `/users/restore/${restoreButton.dataset.restore}`
+              );
+
+              toast("Пользователь восстановлен");
+          await load();
+        } catch (error) {
+            toast(error.message, "error");
+        }
     }
-  };
+};
 
+  if (key === "users") {
+      $("#showActive", root).onclick = async () => {
+          isArchived = false;
+          await load();
+      };
+
+      $("#showArchive", root).onclick = async () => {
+          isArchived = true;
+          await load();
+      };
+  }
   await load();
 }

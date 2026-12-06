@@ -60,7 +60,7 @@ export async function request(path, {
   } catch {
     data = raw;
   }
-
+  
   if (!response.ok) {
     if (response.status === 401) {
       clearToken();
@@ -115,19 +115,19 @@ export const api = {
   post: (path, body) =>
     request(path, {
       method: "POST",
-      body,
+      body
     }),
 
   patch: (path, body) =>
     request(path, {
       method: "PATCH",
-      body,
+      body
     }),
 
   put: (path, body) =>
     request(path, {
       method: "PUT",
-      body,
+      body
     }),
 
   delete: (path) =>

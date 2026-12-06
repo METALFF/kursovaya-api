@@ -2,34 +2,6 @@ import prisma from "../config/prisma.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
-export async function registerUser({name, email, password}) {
-    const register = await prisma.user.findUnique({
-        where: {
-            email
-        }
-    });
-    if (register) {
-        throw new Error("Пользователь уже существует");
-    }
-    const passwordHash = await bcrypt.hash(password, 10);
-    const user = await prisma.user.create({
-        data: {
-            name,
-            email,
-            passwordHash
-        },
-        select: {
-            id: true,
-            name: true,
-            email: true,
-            role: true,
-            isActive: true,
-            createdAt: true
-        }
-    });
-    return user;
-}
-
 export async function loginUser({ email, password }) {
     const user = await prisma.user.findUnique({
         where: {
@@ -38,15 +10,21 @@ export async function loginUser({ email, password }) {
     });
 
     if (!user) {
-        throw new Error("Неверный email или пароль");
+        const error = new Error("Неверный email или пароль");
+        error.status = 401;
+        throw error;
     }
     if (!user.isActive) {
-        throw new Error("Аккаунт неактивен");
+        const error = new Error("Аккаунт неактивен");
+        error.status = 401;
+        throw error;
     }
-
     const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+
     if (!isPasswordValid) {
-        throw new Error("Неверный email или пароль");
+       const error = new Error("Неверный email или пароль");
+       error.status = 401;
+       throw error;
     }
 
     const token = jwt.sign(

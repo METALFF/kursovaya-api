@@ -1,8 +1,23 @@
 import { Router } from "express";
 import { authMiddleware }  from "../middleware/auth.middleware.js";
-import { getUsersController } from "../controllers/users.controller";
+import { roleMiddleware } from "../middleware/role.middleware.js";
+import { validateUsers } from "../validators/users.validator.js";
+import { 
+    getUsersController,
+    createUserController,
+    updateUserController,
+    getArchivedUsersController,
+    archiveUserController,
+    restoreUserController
+
+ } from "../controllers/users.controller";
 const router = Router();
 
 router.get("/", authMiddleware, getUsersController);
+router.get("/archive", authMiddleware, getArchivedUsersController);
+router.patch("/:id/archive", authMiddleware, roleMiddleware("ADMIN"), archiveUserController);
+router.patch("/restore/:id", authMiddleware, roleMiddleware("ADMIN"), restoreUserController);
+router.post("/", authMiddleware, roleMiddleware("ADMIN"), validateUsers, createUserController);
+router.patch("/:id", authMiddleware, roleMiddleware("ADMIN"), validateUsers, updateUserController);
 
 export default router;

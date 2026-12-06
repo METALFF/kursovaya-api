@@ -1,13 +1,16 @@
-
 import { esc } from "../core/utils.js";
 
 export function toast(message, type = "") {
   const root = document.querySelector("#toast-root");
+  let toastTimer = null;
 
   if (!root) {
     console.error("Элемент #toast-root не найден");
     return;
   }
+
+  root.innerHTML = "";
+  clearTimeout(toastTimer);
 
   const element = document.createElement("div");
 
@@ -18,6 +21,7 @@ export function toast(message, type = "") {
 
   setTimeout(() => {
     element.remove();
+    toastTimer = null;
   }, 3200);
 }
 
