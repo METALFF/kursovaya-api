@@ -1,27 +1,51 @@
 
-export function errorMiddleware(error, req, res, next) {
-    console.error(error);
+import jwt from "jsonwebtoken";
 
-    if (res.headersSent) {
+export function authMiddleware(req, res, next) {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        return res.status(401).json({
+            message: "Unauthorized"
+        });
+    }
+
+    const token = authHeader.slice(7).trim();
+
+    if (!token) {
+        return res.status(401).json({
+            message: "Unauthorized"
+        });
+    }
+
+    const secret = process.env.JWT_SECRET;
+
+    if (!secret) {
+        const error = new Error("JWT_SECRET не задан");
+        error.status = 500;
         return next(error);
     }
 
-    let status = error.status || 500;
-    let message = error.message || "Внутренняя ошибка сервера";
+    try {
+        const decoded = jwt.verify(token, secret);
 
-    if (error.code === "P2002") {
-        status = 409;
-        message = "Такая запись уже существует";
+        req.user = {
+            id: decoded.id,
+            role: decoded.role
+        };
+
+        next();
+    } catch (error) {
+        if (
+            error instanceof jwt.TokenExpiredError ||
+            error instanceof jwt.JsonWebTokenError ||
+            error instanceof jwt.NotBeforeError
+        ) {
+            return res.status(401).json({
+                message: "Недействительный или просроченный токен"
+            });
+        }
+
+        next(error);
     }
-
-    if (error.code === "P2025") {
-        status = 404;
-        message = "Запись не найдена";
-    }
-
-    if (status >= 500) {
-        message = "Внутренняя ошибка сервера";
-    }
-
-    return res.status(status).json({ message });
 }
