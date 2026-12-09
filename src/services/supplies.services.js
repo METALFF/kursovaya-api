@@ -17,7 +17,9 @@ export async function getSupplyById(id) {
     });
 
     if (!supply) {
-        throw new Error("Поставка не найдена");
+        const error = new Error("Поставка не найдена");
+        error.status = 404;
+        throw error;
     }
 
     return supply;
@@ -32,7 +34,9 @@ export async function postSupply(data, userId) {
     });
 
     if (!supplier) {
-        throw new Error("Активный поставщик не найден");
+        const error = new Error("Активный поставщик не найден");
+        error.status = 404;
+        throw error;
     }
     const existingSupply = await prisma.supply.findUnique({
         where: {
@@ -40,7 +44,9 @@ export async function postSupply(data, userId) {
         }
     });
     if (existingSupply) {
-        throw new Error("Поставка с таким номером документа уже существует");
+        const error = new Error("Поставка с таким номером документа уже существует");
+        error.status = 409;
+        throw error;
     }
 
     return await prisma.supply.create({
@@ -72,10 +78,14 @@ export async function postProductsInSupply(data, supplyId) {
     });
 
     if (!supply) {
-        throw new Error("Поставка не найдена");
+        const error = new Error("Поставка не найдена");
+        error.status = 404;
+        throw error;
     }
     if (supply.status !== "DRAFT") {
-        throw new Error("Нельзя изменить проведенную или отмененную поставку");
+        const error = new Error("Нельзя изменить проведенную или отмененную поставку");
+        error.status = 400;
+        throw error;
     }
 
     const product = await prisma.product.findFirst({
@@ -86,7 +96,9 @@ export async function postProductsInSupply(data, supplyId) {
     });
 
     if (!product) {
-        throw new Error("Активный товар не найден");
+        const error = new Error("Активный товар не найден");
+        error.status = 404;
+        throw error;
     }
 
     return await prisma.supplyItem.create({
@@ -119,13 +131,19 @@ export async function confirmSupply(id) {
         });
 
         if (!supply) {
-            throw new Error("Поставка не найдена");
+            const error = new Error("Поставка не найдена");
+            error.status = 404;
+            throw error;
         }
         if (supply.status !== "DRAFT") {
-            throw new Error("Поставка уже проведена или отменена");
+            const error = new Error("Поставка уже проведена или отменена");
+            error.status = 400;
+            throw error;
         }
         if (supply.supplyItem.length === 0) {
-            throw new Error("Нельзя провести пустую поставку");
+            const error = new Error("Нельзя провести пустую поставку");
+            error.status = 400;
+            throw error;
         }
 
         for (const item of supply.supplyItem) {
@@ -187,10 +205,14 @@ export async function cancelSupply(id) {
     });
 
     if (!supply) {
-        throw new Error("Поставка не найдена");
+        const error = new Error("Поставка не найдена");
+        error.status = 404;
+        throw error;
     }
     if (supply.status !== "DRAFT") {
-        throw new Error("Можно отменить только черновик");
+        const error = new Error("Можно отменить только черновик");
+        error.status = 400;
+        throw error;
     }
 
     return await prisma.supply.update({

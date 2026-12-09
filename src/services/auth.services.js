@@ -49,6 +49,37 @@ export async function loginUser({ email, password }) {
     };
 }
 
+export async function registerUser({ name, email, password }) {
+    const existingUser = await prisma.user.findUnique({
+        where: { email: email.trim().toLowerCase() }
+    });
+
+    if (existingUser) {
+        const error = new Error("Пользователь с таким email уже существует");
+        error.status = 409;
+        throw error;
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    const user = await prisma.user.create({
+        data: {
+            name: name.trim(),
+            email: email.trim().toLowerCase(),
+            passwordHash,
+            role: "USER"
+        },
+        select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true
+        }
+    });
+
+    return user;
+}
+
 export async function meUsers(userId) {
     const users = await prisma.user.findUnique({
         where: {
@@ -62,7 +93,9 @@ export async function meUsers(userId) {
         }
     });
     if (!users) {
-        throw new Error("Пользователь не найден");
+        const error = new Error("Пользователь не найден");
+        error.status = 404;
+        throw error;
     }
 
     return users;

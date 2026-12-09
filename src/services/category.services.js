@@ -9,7 +9,9 @@ async function checkActiveCategory(id) {
     });
 
     if (!category) {
-        throw new Error("Активная категория не найдена");
+        const error = new Error("Активная категория не найдена");
+        error.status = 404;
+        throw error;
     }
     return category;
 }
@@ -27,6 +29,12 @@ export async function getCategoriesById(id) {
     const category = await prisma.category.findUnique({
         where: { id }
     });
+    if (!category) {
+        const error = new Error("Категория не найдена");
+        error.status = 404;
+        throw error;
+    }
+
     return category;
 };
 
@@ -80,6 +88,12 @@ export async function archivedCategoryById(id) {
             isActive: false
          }
     });
+    if (!category) {
+        const error = new Error("Архивная категория не найдена");
+        error.status = 404;
+        throw error;
+    }
+
     return category;
 };
 
@@ -91,7 +105,9 @@ export async function restoreCategory(id) {
         }
     });
     if (!category) {
-        throw new Error("Архивная категория не найдена");
+        const error = new Error("Архивная категория не найдена");
+        error.status = 404;
+        throw error;
     }
 
     return await prisma.category.update({

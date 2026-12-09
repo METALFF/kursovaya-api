@@ -47,7 +47,7 @@ export async function getArchivedUsersController(req, res, next) {
 export async function archiveUserController(req, res, next) {
     try {
         const user = await archiveUser(req.params.id, req.user);
-        res.json(user);
+        res.status(200).json(user);
     } catch (error) {
         next(error);
     }
@@ -56,7 +56,7 @@ export async function archiveUserController(req, res, next) {
 export async function restoreUserController(req, res, next) {
     try {
         const user = await restoreUser(req.params.id, req.user);
-        res.json(user);
+        res.status(200).json(user);
     } catch (error) {
         next(error);
     }

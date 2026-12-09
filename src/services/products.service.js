@@ -1,12 +1,17 @@
 import prisma from "../config/prisma.js";
 
 async function checkCategory(categoryId) {
-    const category = await prisma.category.findUnique({
-        where: { id: categoryId }
+    const category = await prisma.category.findFirst({
+        where: { 
+            id: categoryId,
+            isActive: true
+         }
     });
 
     if (!category) {
-        throw new Error("Категория не найдена");
+        const error = new Error("Категория не найдена");
+        error.status = 404;
+        throw error;
     }
 }
 
@@ -19,7 +24,9 @@ async function checkActiveProduct(id) {
     });
 
     if (!product) {
-        throw new Error("Активный товар не найден");
+        const error = new Error("Активный товар не найден");
+        error.status = 404;
+        throw error;
     }
     return product;
 }
@@ -36,12 +43,20 @@ export async function getAllProducts() {
 };
 
 export async function getProductById(id) {
-    return prisma.product.findFirst({
+    const product = await prisma.product.findFirst({
         where: { 
             id,
             isActive: true
          }
     });
+    if (!product) {
+        const error = new Error("Продукт не найден");
+        error.status = 404;
+        throw error;
+    }
+
+    return product;
+
 };
 
 export async function postProduct(data) {
@@ -53,7 +68,9 @@ export async function postProduct(data) {
             sku: data.sku,
             description: data.description,
             price: data.price,
-            categoryId: data.categoryId
+            categoryId: data.categoryId,
+            quantity: data.quantity,
+            minStock: data.minStock
         }
     });
 };
@@ -64,8 +81,7 @@ export async function patchProduct(id, data) {
         await checkCategory(data.categoryId);
     }
 
-
-    const { name, sku, price, description, categoryId} = data;
+    const { name, sku, price, description, categoryId, quantity, minStock } = data;
     return await prisma.product.update({
         where: { id },
         data: {
@@ -73,7 +89,9 @@ export async function patchProduct(id, data) {
             sku,
             price,
             description,
-            categoryId
+            categoryId,
+            quantity,
+            minStock
         }
     });
 };
@@ -97,12 +115,19 @@ export async function archiveProducts() {
 };
 
 export async function archivedProductsById(id) {
-    return prisma.product.findFirst({
+    const archiveProduct = await prisma.product.findFirst({
         where: {
             id: id,
             isActive: false
         }
     });
+    if (!archiveProduct) {
+        const error = new Error("Архивный товар отсутсвует");
+        error.status = 404;
+        throw error;
+    }
+
+    return archiveProduct;
 };
 
 export async function restoreProduct(id) {
@@ -113,7 +138,9 @@ export async function restoreProduct(id) {
          }
     });
     if (!product) {
-        throw new Error("Архивный товар не найден");
+        const error = new Error("Архивный товар не найден");
+        error.status = 404;
+        throw error;
     }
 
     return prisma.product.update({

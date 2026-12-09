@@ -52,7 +52,6 @@ export async function createUser({name, email, password, role}, currentUser) {
     return user;
 }
 
-
 export async function updateUser(id, data, currentUser) {
     const { name, email, password, role } = data;
 
@@ -72,24 +71,40 @@ export async function updateUser(id, data, currentUser) {
         throw error;
     }
 
-    const existingEmail = await prisma.user.findUnique({
-        where: { email }
-    });
+    const updateData = {};
 
-    if (existingEmail && existingEmail.id !== user.id) {
-        const error = new Error("Почта уже занята");
-        error.status = 409;
-        throw error;
+    if (name !== undefined) {
+        updateData.name = name;
     }
 
-    const updateData = {
-        name,
-        email,
-        role
-    };
+    if (email !== undefined) {
+        const normalizedEmail = email.trim().toLowerCase();
 
-    if (password) {
+        const existingEmail = await prisma.user.findUnique({
+            where: { email: normalizedEmail }
+        });
+
+        if (existingEmail && existingEmail.id !== user.id) {
+            const error = new Error("Почта уже занята");
+            error.status = 409;
+            throw error;
+        }
+
+        updateData.email = normalizedEmail;
+    }
+
+    if (role !== undefined) {
+        updateData.role = role;
+    }
+
+    if (password !== undefined) {
         updateData.passwordHash = await bcrypt.hash(password, 10);
+    }
+
+    if (Object.keys(updateData).length === 0) {
+        const error = new Error("Нет данных для обновления");
+        error.status = 400;
+        throw error;
     }
 
     return await prisma.user.update({
@@ -104,7 +119,6 @@ export async function updateUser(id, data, currentUser) {
         }
     });
 }
-
 
 export async function archiveUser(id, currentUser) {
     if (currentUser?.role !== "ADMIN") {
@@ -147,7 +161,6 @@ export async function archiveUser(id, currentUser) {
         }
     });
 }
-
 
 export async function restoreUser(id, currentUser) {
     if (currentUser?.role !== "ADMIN") {

@@ -1,6 +1,7 @@
 
 import { api, getToken, clearToken } from "./core/api.js";
 import { shell } from "./components/layout.js";
+import { renderRegister } from "./pages/register.js";
 import { renderLogin } from "./pages/login.js";
 import { renderProducts } from "./pages/products.js";
 import { renderResource } from "./pages/resource.js";
@@ -60,24 +61,15 @@ const pages = {
 
 let user = null;
 
-/**
- * Запуск приложения
- */
 async function start() {
-  // Если токена нет — показываем авторизацию
   if (!getToken()) {
-    renderLogin(app, () => {
-      location.hash = "#dashboard";
+      location.hash = "#register";
       route();
-    });
-
-    return;
+      return;
   }
 
-  // Сразу открываем интерфейс
   route();
 
-  // Получаем данные пользователя в фоне
   try {
     user = await api.get("/auth/me");
 
@@ -114,27 +106,30 @@ async function start() {
   }
 }
 
-/**
- * Переключение страниц
- */
 function route() {
   const key =
     location.hash.replace("#", "") || "dashboard";
 
-  // Авторизация
-  if (key === "login" || !getToken()) {
-    renderLogin(app, () => {
-      location.hash = "#dashboard";
-      route();
-    });
+  if (key === "register") {
+    renderRegister(app);
+    return;
+  }
+
+  if (!getToken()) {
+    if (key === "login") {
+        renderLogin(app, () => {
+            location.hash = "#dashboard";
+            route();
+        });
+    } else {
+        renderRegister(app);
+    }
 
     return;
   }
 
-  // Выбираем страницу
   const page = pages[key] || pages.dashboard;
 
-  // Рендерим оболочку
   app.innerHTML = shell(key);
 
   const content = document.querySelector("#pageContent");

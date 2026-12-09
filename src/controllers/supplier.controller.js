@@ -7,7 +7,7 @@ import {
     archiveSuppliers,
     archivedSupplierById,
     restoreSupplier
-} from "../services/suppliers.service";
+} from "../services/suppliers.service.js";
 
 export async function getAllSuppliersController(req, res, next) {
     try {

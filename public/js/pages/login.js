@@ -36,7 +36,8 @@ export function renderLogin(root, onSuccess) {
         </button>
 
         <div class="login-note">
-          Доступ предоставляется пользователем системы
+          Нет аккаунта?
+          <a href="#register">Зарегистрироваться</a>
         </div>
       </form>
     </div>

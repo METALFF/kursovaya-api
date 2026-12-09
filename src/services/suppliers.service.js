@@ -9,7 +9,9 @@ async function checkActiveSupplier(id) {
     });
 
     if (!supplier) {
-        throw new Error("Активный поставщик не найден");
+        const error = new Error("Активный поставщик не найден");
+        error.status = 404;
+        throw error;
     }
     return supplier;
 }
@@ -22,7 +24,9 @@ async function checkArchiveSupplier(id) {
         }
     });
     if (!supplier) {
-        throw new Error("Архивный поставщик не найден");
+        const error = new Error("Архивный поставщик не найден");
+        error.status = 404;
+        throw error;
     }
     return supplier;
 }
@@ -47,7 +51,9 @@ export async function postSupplier(data) {
         }
     });
     if (existingSupplier) {
-        throw new Error("Поставщик с таким email уже существует");
+        const error = new Error("Поставщик с таким email уже существует");
+        error.status = 409;
+        throw error;
     }
 
     const supplier = await prisma.supplier.create({
@@ -71,8 +77,10 @@ export async function patchSupplier(id, data) {
             }
         });
 
-        if (existingSupplier && existingSupplier.id !== id) {
-            throw new Error("Email уже занят другим поставщиком");
+        if (existingSupplier && existingSupplier.id !== Number(id)) {
+            const error = new Error("Email уже занят другим поставщиком");
+            error.status = 409;
+            throw error;
         }
     }
 
