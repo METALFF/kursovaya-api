@@ -9,7 +9,7 @@ import movementRouter from "./routers/movement.router.js";
 import stockRouter from "./routers/stock.router.js";
 import authRouter from "./routers/auth.router.js";
 import usersRouter from "./routers/users.router.js";
-import { errorMiddleware } from "./middleware/error.middleware.js";
+import { errorMiddleware }  from "./middleware/error.middleware.js";
 
 
 const __filename = fileURLToPath(import.meta.url);
